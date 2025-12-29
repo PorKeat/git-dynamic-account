@@ -1,233 +1,278 @@
 # Git Dynamic Account Script
 
-This guide explains how to switch Git accounts dynamically, commit changes, and push using SSH.
+A shell script to seamlessly switch between multiple Git accounts (GitHub, GitLab, Bitbucket) on the same machine using SSH authentication.
 
-## 1. Generate SSH Keys for Each Account
+## Features
+
+- 🔄 Switch between multiple Git accounts dynamically
+- 🔐 SSH-based authentication (no password prompts)
+- 🚀 Automated commit and push workflow
+- 🎯 Support for GitHub, GitLab, and Bitbucket
+- ⚙️ Simple `.env` configuration
+- 📝 Interactive account selection
+
+## Prerequisites
+
+- Git installed on your system
+- SSH client (included in most Unix-based systems)
+- Bash shell
+
+## Setup Guide
+
+### 1. Generate SSH Keys for Each Account
+
+Generate a unique SSH key for each Git account you use:
 
 ```bash
-# For account 1
-ssh-keygen -t rsa -b 4096 -C "example1@example.com" -f ~/.ssh/id_rsa_account1
+# GitHub - Personal
+ssh-keygen -t ed25519 -C "personal@example.com" -f ~/.ssh/id_ed25519_personal
 
-# For account 2
-ssh-keygen -t rsa -b 4096 -C "example2@example.com" -f ~/.ssh/id_rsa_account2
+# GitHub - Work
+ssh-keygen -t ed25519 -C "work@example.com" -f ~/.ssh/id_ed25519_work
 
-# For account 3 (add as many as you need)
-ssh-keygen -t rsa -b 4096 -C "example3@example.com" -f ~/.ssh/id_rsa_account3
+# GitLab
+ssh-keygen -t ed25519 -C "gitlab@example.com" -f ~/.ssh/id_ed25519_gitlab
+
+# Bitbucket
+ssh-keygen -t ed25519 -C "bitbucket@example.com" -f ~/.ssh/id_ed25519_bitbucket
 ```
 
-- Press `Enter` for passphrase (or set one for security)
-- `-t rsa`: RSA algorithm, `-b 4096`: 4096-bit key, `-C`: Email label, `-f`: File location
-- **Generate keys for all accounts you plan to use**
+**Key Options Explained:**
+- `-t ed25519`: Modern key type (smaller and faster than RSA)
+- `-C`: Email label for reference
+- `-f`: File location for this account
 
-## 2. Add Keys to SSH Agent
+Press `Enter` when prompted for passphrase (or set one for extra security).
+
+### 2. Add Keys to SSH Agent
+
+Start the SSH agent and add all your generated keys:
 
 ```bash
 # Start SSH agent
 eval "$(ssh-agent -s)"
 
 # Add all your keys
-ssh-add ~/.ssh/id_rsa_account1
-ssh-add ~/.ssh/id_rsa_account2
-ssh-add ~/.ssh/id_rsa_account3
-# Add more keys as needed...
+ssh-add ~/.ssh/id_ed25519_personal
+ssh-add ~/.ssh/id_ed25519_work
+ssh-add ~/.ssh/id_ed25519_gitlab
+ssh-add ~/.ssh/id_ed25519_bitbucket
 
 # Verify all keys are added
 ssh-add -l
 ```
 
-## 3. Copy and Add SSH Keys to Git Accounts
+### 3. Add SSH Keys to Your Git Accounts
 
-### Display Public Keys
-
-```bash
-# Display each public key
-cat ~/.ssh/id_rsa_account1.pub
-cat ~/.ssh/id_rsa_account2.pub
-cat ~/.ssh/id_rsa_account3.pub
-```
-
-**Copy the entire output** (starts with `ssh-rsa AAAAB3...` and ends with your email).
-
-### Add to GitHub (Repeat for Each Account)
-
-1. **Log in to the GitHub account** you're adding the key to
-2. Go to **Settings** → **SSH and GPG keys** → **New SSH key**
-3. **Title**: "Laptop - Account 1" (use descriptive names)
-4. **Key**: Paste your public key
-5. Click **Add SSH key**
-6. **Repeat for each GitHub account** with its corresponding key
-
-### Add to GitLab (Repeat for Each Account)
-
-1. **Log in to the GitLab account** you're adding the key to
-2. Go to **Preferences** → **SSH Keys**
-3. Paste key in **Key** field
-4. Add **Title**: "Laptop - Account 2"
-5. Click **Add key**
-6. **Repeat for each GitLab account** with its corresponding key
-
-### Add to Bitbucket (Repeat for Each Account)
-
-1. **Log in to the Bitbucket account** you're adding the key to
-2. Go to **Personal settings** → **SSH keys** → **Add key**
-3. Add **Label**: "Laptop - Account 3"
-4. Paste key
-5. Click **Add key**
-6. **Repeat for each Bitbucket account** with its corresponding key
-
-### Test Connection for Each Account
+#### Display Public Keys
 
 ```bash
-# Test account 1
-ssh -T git@github.com -i ~/.ssh/id_rsa_account1
-# Should say: "Hi username1! You've successfully authenticated..."
-
-# Test account 2
-ssh -T git@github.com -i ~/.ssh/id_rsa_account2
-# Should say: "Hi username2! You've successfully authenticated..."
-
-# Test account 3
-ssh -T git@gitlab.com -i ~/.ssh/id_rsa_account3
-# Should say: "Welcome to GitLab, @username3!"
-
-# For Bitbucket
-ssh -T git@bitbucket.org -i ~/.ssh/id_rsa_account1
-# Should say: "authenticated via ssh key"
+cat ~/.ssh/id_ed25519_personal.pub
+cat ~/.ssh/id_ed25519_work.pub
+cat ~/.ssh/id_ed25519_gitlab.pub
+cat ~/.ssh/id_ed25519_bitbucket.pub
 ```
 
-## 4. Configure SSH Config (Test Multiple Accounts)
+Copy the entire output (starts with `ssh-ed25519 AAAA...`).
+
+#### Add to GitHub
+1. Go to **Settings** → **SSH and GPG keys** → **New SSH key**
+2. Title: "Laptop - Personal" (or descriptive name)
+3. Paste key → **Add SSH key**
+
+#### Add to GitLab
+1. Go to **Preferences** → **SSH Keys** → **Add key**
+2. Title: "Laptop - GitLab"
+3. Paste key → **Add key**
+
+#### Add to Bitbucket
+1. Go to **Personal settings** → **SSH keys** → **Add key**
+2. Label: "Laptop - Bitbucket"
+3. Paste key → **Add key**
+
+### 4. Configure SSH Config
+
+Create or edit your SSH config file:
 
 ```bash
 nano ~/.ssh/config
 ```
 
-Add configuration for **all your accounts**:
+Add the following configuration:
 
-```
-# Account 1 - GitHub Personal
-Host github.com-account1
+```ssh-config
+# GitHub Personal
+Host github-personal
     HostName github.com
     User git
-    IdentityFile ~/.ssh/id_rsa_account1
+    IdentityFile ~/.ssh/id_ed25519_personal
     IdentitiesOnly yes
 
-# Account 2 - GitHub Work
-Host github.com-account2
+# GitHub Work
+Host github-work
     HostName github.com
     User git
-    IdentityFile ~/.ssh/id_rsa_account2
+    IdentityFile ~/.ssh/id_ed25519_work
     IdentitiesOnly yes
 
-# Account 3 - GitLab
-Host gitlab.com-account3
+# GitLab
+Host gitlab
     HostName gitlab.com
     User git
-    IdentityFile ~/.ssh/id_rsa_account3
+    IdentityFile ~/.ssh/id_ed25519_gitlab
     IdentitiesOnly yes
 
-# Account 4 - Bitbucket (add more as needed)
-Host bitbucket.org-account4
+# Bitbucket
+Host bitbucket
     HostName bitbucket.org
     User git
-    IdentityFile ~/.ssh/id_rsa_account4
+    IdentityFile ~/.ssh/id_ed25519_bitbucket
     IdentitiesOnly yes
 ```
 
-### Test SSH Config
+**Important:** SSH host aliases (like `github-personal`) are required for multi-account setups.
+
+### 5. Test SSH Connections
+
+Verify each account is properly configured:
 
 ```bash
-# Test each configured host
-ssh -T github.com-account1    # Should authenticate as user1
-ssh -T github.com-account2    # Should authenticate as user2
-ssh -T gitlab.com-account3    # Should authenticate as user3
-ssh -T bitbucket.org-account4 # Should authenticate as user4
+ssh -T git@github-personal
+ssh -T git@github-work
+ssh -T git@gitlab
+ssh -T git@bitbucket
 ```
 
-## 5. Configure `.env`
+Expected responses:
+```
+Hi username! You've successfully authenticated
+Welcome to GitLab, @username
+authenticated via ssh key
+```
+
+### 6. Configure `.env` File
+
+Create a `.env` file in your repository folder:
 
 ```bash
 # Git accounts (format: Name|Email)
-# Add ALL accounts you generated keys for, separated by commas
-GIT_ACCOUNTS="Personal GitHub|personal@example.com,Work GitHub|work@company.com,GitLab Project|gitlab@example.com,Bitbucket Client|client@agency.com"
+GIT_ACCOUNTS="Personal GitHub|personal@example.com,Work GitHub|work@example.com,GitLab|gitlab@example.com,Bitbucket|bitbucket@example.com"
+
+# SSH host aliases in same order
+GIT_SSH_HOSTS="github-personal,github-work,gitlab,bitbucket"
 
 # Default branch
 GIT_BRANCH="main"
 ```
 
-**Important:**
+**⚠️ Important:** The order of `GIT_ACCOUNTS` must match `GIT_SSH_HOSTS`.
 
-- Add **every account** you want to use, separated by commas
-- Format: `Name|Email,Name|Email,Name|Email`
-- The script will list all these accounts when you run it
+## Usage
 
-## 6. Use the Script
+### Make the Script Executable
 
 ```bash
 chmod +x git-dynamic-id.sh
+```
+
+### Run the Script
+
+```bash
 ./git-dynamic-id.sh
 ```
 
-**Interactive Prompts:**
+### Interactive Prompts
+
+The script will guide you through:
 
 ```
 Available Git Accounts:
 1) Personal GitHub <personal@example.com>
-2) Work GitHub <work@company.com>
-3) GitLab Project <gitlab@example.com>
-4) Bitbucket Client <client@agency.com>
+2) Work GitHub <work@example.com>
+3) GitLab <gitlab@example.com>
+4) Bitbucket <bitbucket@example.com>
 
 Select account number: 1
-Enter branch name (default: main):
-Enter commit message (default: "Update code"):
+Enter branch name (default: main): 
+Enter commit message (default: "Update code"): Add new feature
 ```
 
-**The script automatically:**
+### What the Script Does
 
-- Switches Git account (`user.name` and `user.email`)
-- Stages changes (`git add .`)
-- Commits with your message
-- Pushes to selected branch
+1. ✅ Switches commit identity (`user.name` and `user.email`)
+2. ✅ Updates remote URL to use the correct SSH host alias
+3. ✅ Stages all changes (`git add .`)
+4. ✅ Commits with your custom message
+5. ✅ Pushes to the selected branch
 
 ## Troubleshooting
 
-**Permission denied:**
+### Permission Denied (publickey)
+
+If you encounter authentication errors:
 
 ```bash
-ssh-add ~/.ssh/id_rsa_account1
-```
-
-**Check which account is active:**
-
-```bash
-git config user.name
-git config user.email
-```
-
-**Test specific key:**
-
-```bash
-ssh -T git@github.com -i ~/.ssh/id_rsa_account1 -v
-```
-
-**Fix key permissions:**
-
-```bash
-chmod 600 ~/.ssh/id_rsa_account*
-chmod 644 ~/.ssh/id_rsa_account*.pub
-```
-
-**List all added keys:**
-
-```bash
+# Check if keys are loaded
 ssh-add -l
+
+# Re-add keys if needed
+ssh-add ~/.ssh/id_ed25519_personal
 ```
 
----
+### Remote URL Issues
 
-**Tips:**
+Verify your remote URL uses the correct SSH host alias:
 
-- Generate and configure **as many accounts as you need**
-- Test each account separately before using the script
-- Never share private keys (files without `.pub`)
-- Use passphrases for work/production keys
-- Keep `.ssh` directory backed up securely
+```bash
+# Check current remote
+git remote -v
+
+# Update if needed (the script does this automatically)
+git remote set-url origin git@github-personal:username/repo.git
+```
+
+### SSH Config Not Working
+
+Ensure your SSH config file has correct permissions:
+
+```bash
+chmod 600 ~/.ssh/config
+chmod 600 ~/.ssh/id_ed25519_*
+chmod 644 ~/.ssh/id_ed25519_*.pub
+```
+
+## Example Workflow
+
+```bash
+# Clone a repository using SSH alias
+git clone git@github-personal:username/my-project.git
+cd my-project
+
+# Make changes to your code
+# ...
+
+# Run the script
+./git-dynamic-id.sh
+
+# Select account, branch, and commit message
+# Changes are automatically committed and pushed!
+```
+
+## File Structure
+
+```
+your-project/
+├── .env                    # Account configuration
+├── git-dynamic-id.sh      # Main script
+├── README.md              # This file
+└── ...                    # Your project files
+```
+
+## Security Best Practices
+
+- ✅ Never commit your `.env` file (add it to `.gitignore`)
+- ✅ Use strong passphrases for SSH keys in shared environments
+- ✅ Regularly rotate SSH keys
+- ✅ Keep private keys (`id_ed25519_*`) secure and never share them
+- ✅ Only share public keys (`id_ed25519_*.pub`)
+
